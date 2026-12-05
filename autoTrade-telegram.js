@@ -3243,86 +3243,111 @@ async function persistTPReviewState() {
   }
 }
 
+// ===================================================
+// VALIDATE TAKE-PROFIT TARGETS
+// Zero, blank, missing and invalid values disable a TP.
+// ===================================================
+
+const getValidTakeProfit = (value) => {
+  const target = Number(value);
+
+  return Number.isFinite(target) && target > 0
+    ? target
+    : null;
+};
+
+const tp1Target = getValidTakeProfit(profile.tp1Percent);
+const tp2Target = getValidTakeProfit(profile.tp2Percent);
+const tp3Target = getValidTakeProfit(profile.tp3Percent);
+
+// Only one TP checkpoint may be processed per monitoring cycle.
+let tpCheckpointHandled = false;
+
+LOG.debug(
+  {
+    walletAddress,
+    mint,
+    tp1Target,
+    tp2Target,
+    tp3Target,
+  },
+  "🎯 Validated take-profit targets"
+);
+
+
+
 /**
  * ===================================================
  * 🎯 RE-ARM TP REVIEW CHECKPOINTS
  * ===================================================
- *
- * A TP checkpoint is re-armed only after price
- * falls back below that TP threshold.
- *
- * This allows:
- *
- * TP1 reached
- * → AI HOLD
- * → price continues
- * → no repeated TP1 review
- *
- * But if price later falls below TP1 and
- * crosses TP1 again:
- *
- * → TP1 can be reviewed again.
- * ===================================================
  */
 
+// TP1
 if (
+  tp1Target !== null &&
   info.tpStage < 1 &&
   info.tpReviewState.tp1 &&
-  change < profile.tp1Percent
+  change < tp1Target
 ) {
-
   info.tpReviewState.tp1 = false;
 
-await persistTPReviewState();
+  await persistTPReviewState();
 
-LOG.info(
+  LOG.info(
     {
       walletAddress,
       mint,
       change,
-      tp1Percent: profile.tp1Percent,
+      tp1Percent: tp1Target,
     },
     "🔄 TP1 AI review checkpoint re-armed"
   );
 }
 
+// TP2
 if (
+  tp2Target !== null &&
   info.tpStage < 2 &&
   info.tpReviewState.tp2 &&
-  change < profile.tp2Percent
+  change < tp2Target
 ) {
-
   info.tpReviewState.tp2 = false;
-await persistTPReviewState();
+
+  await persistTPReviewState();
+
   LOG.info(
     {
       walletAddress,
       mint,
       change,
-      tp2Percent: profile.tp2Percent,
+      tp2Percent: tp2Target,
     },
     "🔄 TP2 AI review checkpoint re-armed"
   );
 }
 
+// TP3
 if (
+  tp3Target !== null &&
   info.tpStage < 3 &&
   info.tpReviewState.tp3 &&
-  change < profile.tp3Percent
+  change < tp3Target
 ) {
-
   info.tpReviewState.tp3 = false;
-await persistTPReviewState();
+
+  await persistTPReviewState();
+
   LOG.info(
     {
       walletAddress,
       mint,
       change,
-      tp3Percent: profile.tp3Percent,
+      tp3Percent: tp3Target,
     },
     "🔄 TP3 AI review checkpoint re-armed"
   );
 }
+
 
 
 /**
@@ -3331,10 +3356,13 @@ await persistTPReviewState();
  * ===================================================
  */
 if (
+  !tpCheckpointHandled &&
+  tp1Target !== null &&
   info.tpStage < 1 &&
   !info.tpReviewState.tp1 &&
-  change >= profile.tp1Percent
+  change >= tp1Target
 ) {
+  tpCheckpointHandled = true;
 
   LOG.info(
     {
@@ -3387,7 +3415,7 @@ if (
 
       changePercent: change,
 
-      targetPercent: profile.tp1Percent,
+      targetPercent: tp1Target,
 
     },
 
@@ -3455,10 +3483,13 @@ LOG.info(
  * ===================================================
  */
 if (
+  !tpCheckpointHandled &&
+  tp2Target !== null &&
   info.tpStage < 2 &&
   !info.tpReviewState.tp2 &&
-  change >= profile.tp2Percent
+  change >= tp2Target
 ) {
+  tpCheckpointHandled = true;
 
   LOG.info(
     {
@@ -3511,7 +3542,7 @@ if (
 
       changePercent: change,
 
-      targetPercent: profile.tp2Percent,
+      targetPercent: tp2Target,
 
     },
 
@@ -3573,10 +3604,13 @@ LOG.info(
  * ===================================================
  */
 if (
+  !tpCheckpointHandled &&
+  tp3Target !== null &&
   info.tpStage < 3 &&
   !info.tpReviewState.tp3 &&
-  change >= profile.tp3Percent
+  change >= tp3Target
 ) {
+  tpCheckpointHandled = true;
 
   LOG.info(
     {
@@ -3629,7 +3663,7 @@ if (
 
       changePercent: change,
 
-      targetPercent: profile.tp3Percent,
+      targetPercent: tp3Target,
 
     },
 
