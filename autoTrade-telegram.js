@@ -3073,16 +3073,13 @@ if (
   Number.isFinite(change) &&
   change >= activationProfitPct
 ) {
-  // Calculate the highest milestone reached on this tick.
-  // Example: activation +10%, interval 10%, profit +37%
-  // => first protected milestone is +30%.
-  const milestonesAboveActivation = Math.floor(
-    (change - activationProfitPct) / trailingDistancePct
-  );
 
-  const initialProtectedPct =
-    activationProfitPct +
-    milestonesAboveActivation * trailingDistancePct;
+  // Calculate initial protection using distance-based milestones.
+  const initialProtectedPct = Math.max(
+    activationProfitPct,
+    Math.floor(change / trailingDistancePct) *
+      trailingDistancePct
+  );
 
   const activatedAt = String(Date.now());
 
@@ -3899,16 +3896,14 @@ if (
       return;
     }
 
-    // Establish protection only after trailing has activated.
-    if (change >= activationPct) {
-      const milestonesAboveActivation =
-        Math.floor(
-          (change - activationPct) / intervalPct
-        );
-
-      const candidateProtectedPct =
-        activationPct +
-        milestonesAboveActivation * intervalPct;
+   // Establish protection only after trailing has activated.
+if (change >= activationPct) {
+  // Advance protection using distance-based milestones:
+  // 10%, 20%, 30%, 40%, etc.
+  const candidateProtectedPct = Math.max(
+    activationPct,
+    Math.floor(change / intervalPct) * intervalPct
+  );
 
       const nextProtectedPct =
         hasStoredProtection
