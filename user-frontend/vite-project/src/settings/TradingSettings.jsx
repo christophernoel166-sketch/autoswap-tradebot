@@ -81,25 +81,52 @@ export default function TradingSettings({
         onChange={(e) => setTrailingTrigger(e.target.value)}
       />
 
-      {/* Optional initial trailing protection */}
-      <div className="mb-3 p-3 rounded border dark:border-gray-600">
-        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-          <input
-            type="checkbox"
-            checked={useInitialTrailingProtection}
-            onChange={(e) =>
-              setUseInitialTrailingProtection(e.target.checked)
-            }
-          />
-          Enable initial 5% trailing protection
-        </label>
 
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-          When enabled, the bot can activate initial protection at the
-          configured trailing trigger (normally 5%). When disabled, it
-          waits until the configured trailing distance milestone is reached.
-        </p>
-      </div>
+{/* Optional initial trailing protection */}
+<div className="mb-3 p-3 rounded border dark:border-gray-600">
+  <div className="flex items-center justify-between gap-3">
+    <div>
+      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        Initial Trailing Protection
+      </p>
+
+      <p className={`text-xs font-semibold mt-1 ${
+        useInitialTrailingProtection
+          ? "text-green-600 dark:text-green-400"
+          : "text-gray-500 dark:text-gray-400"
+      }`}>
+        {useInitialTrailingProtection ? "ENABLED" : "DISABLED"}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      role="switch"
+      aria-checked={Boolean(useInitialTrailingProtection)}
+      onClick={() =>
+        setUseInitialTrailingProtection(
+          !useInitialTrailingProtection
+        )
+      }
+      className={`relative inline-flex h-9 w-[68px] shrink-0 items-center justify-center rounded-md border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 ${
+        useInitialTrailingProtection
+          ? "bg-green-600 border-green-600 text-white"
+          : "bg-gray-600 border-gray-600 text-white"
+      }`}
+    >
+      <span className="text-xs font-bold">
+        {useInitialTrailingProtection ? "ON" : "OFF"}
+      </span>
+    </button>
+  </div>
+
+  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+    When enabled, initial protection can activate at the configured
+    trailing trigger (normally 5%). When disabled, protection waits
+    until the configured trailing distance milestone is reached.
+  </p>
+</div>
+
 
       <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">
         Trailing Distance (%)
