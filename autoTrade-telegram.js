@@ -1,4 +1,4 @@
- 
+// this is the main bot
 // autoTrade-telegram.js
 // Rewritten for FULL WALLET MODE (no per-user Telegram identity)
 
@@ -3048,6 +3048,7 @@ publishLiveAIState(
 
 // INTERNAL HELPER
 
+
  // ===================================================
 // 📈 TRAILING ACTIVATION — STICKY STATE
 // ===================================================
@@ -3061,6 +3062,17 @@ const walletHigh =
 const activationProfitPct =
   Number(profile.trailingActivationPercent ?? 5);
 
+// Read the preference saved with this position.
+const useInitialTrailingProtection =
+  profile.useInitialTrailingProtection !== false;
+
+// ON: activate at the configured initial trigger.
+// OFF: activate at the first trailing-distance milestone.
+const effectiveActivationPct =
+  useInitialTrailingProtection
+    ? activationProfitPct
+    : trailingDistancePct;
+
 const wasTrailingActivated =
   info.trailingActivated === true ||
   info.trailingActivated === "true";
@@ -3069,14 +3081,14 @@ if (
   !wasTrailingActivated &&
   Number.isFinite(trailingDistancePct) &&
   trailingDistancePct > 0 &&
-  Number.isFinite(activationProfitPct) &&
+  Number.isFinite(effectiveActivationPct) &&
   Number.isFinite(change) &&
-  change >= activationProfitPct
+  change >= effectiveActivationPct
 ) {
 
   // Calculate initial protection using distance-based milestones.
   const initialProtectedPct = Math.max(
-    activationProfitPct,
+    effectiveActivationPct,
     Math.floor(change / trailingDistancePct) *
       trailingDistancePct
   );
@@ -3105,7 +3117,9 @@ if (
         walletAddress,
         mint,
         change,
+        useInitialTrailingProtection,
         activationProfitPct,
+        effectiveActivationPct,
         trailingDistancePct,
         trailingProtectedPct: initialProtectedPct,
       },
@@ -3118,7 +3132,9 @@ if (
         walletAddress,
         mint,
         change,
+        useInitialTrailingProtection,
         activationProfitPct,
+        effectiveActivationPct,
         trailingDistancePct,
         initialProtectedPct,
       },
@@ -3131,55 +3147,59 @@ const trailingShouldBeActive =
   info.trailingActivated === true ||
   info.trailingActivated === "true";
 
-// ===================================================
-// 🛑 ORIGINAL STOP-LOSS — BEFORE TRAILING ACTIVATION
+
+
+ // ===================================================
+// 🛑 ORIGINAL STOP-LOSS — ALWAYS ACTIVE
 // ===================================================
 
-// Use the configured original stop-loss only.
+// The configured original stop-loss remains active
+// whether trailing protection has activated or not.
 // Post-TP dynamic protection is handled separately below.
-if (!trailingShouldBeActive) {
-  const currentStopLoss =
-    Number(profile.stopLossPercent);
 
-  if (
-    Number.isFinite(change) &&
-    Number.isFinite(currentStopLoss) &&
-    currentStopLoss > 0 &&
-    change <= -currentStopLoss
-  ) {
-    LOG.warn(
-      {
-        walletAddress,
-        mint,
-        change,
-        currentStopLoss,
-      },
-      "🛑 Configured stop-loss triggered — queuing full exit"
-    );
+const currentStopLoss =
+  Number(profile.stopLossPercent);
 
-    const locked =
-      await acquireSellLock(walletAddress, mint);
-
-    if (!locked) {
-      LOG.warn(
-        { walletAddress, mint },
-        "⏭️ Stop-loss sell skipped — sell lock unavailable"
-      );
-
-      return;
-    }
-
-    await enqueueSellJob({
+if (
+  Number.isFinite(change) &&
+  Number.isFinite(currentStopLoss) &&
+  currentStopLoss > 0 &&
+  change <= -currentStopLoss
+) {
+  LOG.warn(
+    {
       walletAddress,
       mint,
-      reason: "stop_loss",
-      percent: 100,
-      createdAt: Date.now(),
-    });
+      change,
+      currentStopLoss,
+      trailingShouldBeActive,
+    },
+    "🛑 Configured stop-loss triggered — queuing full exit"
+  );
+
+  const locked =
+    await acquireSellLock(walletAddress, mint);
+
+  if (!locked) {
+    LOG.warn(
+      { walletAddress, mint },
+      "⏭️ Stop-loss sell skipped — sell lock unavailable"
+    );
 
     return;
   }
+
+  await enqueueSellJob({
+    walletAddress,
+    mint,
+    reason: "stop_loss",
+    percent: 100,
+    createdAt: Date.now(),
+  });
+
+  return;
 }
+
 
 
 // ===================================================
@@ -3786,9 +3806,16 @@ if (trailingShouldBeActive) {
     Number.isFinite(intervalPct) &&
     intervalPct > 0
   ) {
-    // The activation threshold is the first protected milestone.
-    const activationPct =
-      Number(profile.trailingActivationPercent ?? 5);
+
+ // Determine the first protected milestone using the
+// preference saved with this position.
+const useInitialTrailingProtection =
+  profile.useInitialTrailingProtection !== false;
+
+const activationPct =
+  useInitialTrailingProtection
+    ? Number(profile.trailingActivationPercent ?? 5)
+    : trailingDistancePct;
 
 
 // Restore the highest profit milestone already protected.
@@ -5640,6 +5667,22 @@ entryPriceUsd:
     ? String(entryPriceUsd)
     : "",
 
+// ==========================================
+// TRAILING CONFIGURATION SNAPSHOT
+// ==========================================
+
+useInitialTrailingProtection:
+  user.useInitialTrailingProtection !== false
+    ? "true"
+    : "false",
+
+trailingDistancePercent:
+  String(Number(user.trailingDistance ?? 0)),
+
+trailingActivationPercent:
+  String(Number(user.trailingTrigger ?? 5)),
+
+
   status:
     "open",
 
@@ -5745,21 +5788,28 @@ state.users.set(String(user.walletAddress), {
   wallet,
   tpStage: 0,
 
-  profile: {
-    tp1Percent: user.tp1,
-    tp1SellPercent: user.tp1SellPercent,
-    tp2Percent: user.tp2,
-    tp2SellPercent: user.tp2SellPercent,
-    tp3Percent: user.tp3,
-    tp3SellPercent: user.tp3SellPercent,
-    stopLossPercent: user.stopLoss,
 
-    trailingDistancePercent:
-      Number(user.trailingDistance || 0),
+profile: {
+  tp1Percent: user.tp1,
+  tp1SellPercent: user.tp1SellPercent,
+  tp2Percent: user.tp2,
+  tp2SellPercent: user.tp2SellPercent,
+  tp3Percent: user.tp3,
+  tp3SellPercent: user.tp3SellPercent,
+  stopLossPercent: user.stopLoss,
 
-    trailingActivationPercent:
-      Number(user.trailingTrigger || 5),
-  },
+  trailingDistancePercent:
+    Number(user.trailingDistance ?? 0),
+
+  trailingActivationPercent:
+    Number(user.trailingTrigger ?? 5),
+
+  // Snapshot preference when this position is opened.
+  // Existing users default to enabled.
+  useInitialTrailingProtection:
+    user.useInitialTrailingProtection !== false,
+},
+
 
   buyTxid,
 
@@ -6103,34 +6153,34 @@ if (!walletKeys.length) {
               2000
             ),
 
-            profile: {
-              tp1Percent: user.tp1,
-              tp1SellPercent:
-                user.tp1SellPercent,
+           profile: {
+  tp1Percent: user.tp1,
+  tp1SellPercent:
+    user.tp1SellPercent,
 
-              tp2Percent: user.tp2,
-              tp2SellPercent:
-                user.tp2SellPercent,
+  tp2Percent: user.tp2,
+  tp2SellPercent:
+    user.tp2SellPercent,
 
-              tp3Percent: user.tp3,
-              tp3SellPercent:
-                user.tp3SellPercent,
+  tp3Percent: user.tp3,
+  tp3SellPercent:
+    user.tp3SellPercent,
 
-              stopLossPercent:
-                user.stopLoss,
+  stopLossPercent:
+    user.stopLoss,
 
-              trailingDistancePercent:
-                Number(
-                  user.trailingDistance || 0
-                ),
+  trailingDistancePercent:
+    Number(user.trailingDistance ?? 0),
 
-              trailingActivationPercent:
-                Number(
-                  user.trailingTrigger || 5
-                ),
-            },
-          }
-        );
+  trailingActivationPercent:
+    Number(user.trailingTrigger ?? 5),
+
+  // Blockchain recovery uses the saved user preference.
+  useInitialTrailingProtection:
+    user.useInitialTrailingProtection !== false,
+},
+}
+);
 
         // ==========================================
         // Restore entry/highest tracking
@@ -6186,15 +6236,31 @@ const estimatedSolAmount =
 
             tpStage: "0",
 
-            highestPrice:
+                        highestPrice:
               String(currentPrice),
+
+            // ==========================================
+            // TRAILING CONFIGURATION SNAPSHOT
+            // ==========================================
+
+            useInitialTrailingProtection:
+              user.useInitialTrailingProtection !== false
+                ? "true"
+                : "false",
+
+            trailingDistancePercent:
+              String(Number(user.trailingDistance ?? 0)),
+
+            trailingActivationPercent:
+              String(Number(user.trailingTrigger ?? 5)),
 
             status: "open",
 
             openedAt: String(
               Date.now()
             ),
-          recovered: "true",
+
+            recovered: "true",
           }
         );
 
@@ -6602,6 +6668,10 @@ entrySnapshot,
         Number(
           info.trailingActivationPercent || 5
         ),
+
+      // Restore saved preference from Redis.
+      useInitialTrailingProtection:
+        info.useInitialTrailingProtection !== "false",
     },
   }
 );

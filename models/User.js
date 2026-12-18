@@ -115,10 +115,16 @@ const userSchema = new mongoose.Schema(
     tp3: { type: Number, default: 30 },
     tp3SellPercent: { type: Number, default: 40 },
 
-    stopLoss: { type: Number, default: 10 },
+   stopLoss: { type: Number, default: 10 },
 
-    trailingTrigger: { type: Number, default: 5 },
-    trailingDistance: { type: Number, default: 3 },
+trailingTrigger: { type: Number, default: 5 },
+trailingDistance: { type: Number, default: 3 },
+
+// Controls whether initial trailing protection is enabled
+useInitialTrailingProtection: {
+  type: Boolean,
+  default: true,
+},
 
     // ===================================================
     // 🔐 SLIPPAGE CONTROL

@@ -213,6 +213,9 @@ const isTelegramLinked = !!user?.telegram?.userId;
   const [stopLoss, setStopLoss] = useState(10);
   const [trailingTrigger, setTrailingTrigger] = useState(5);
   const [trailingDistance, setTrailingDistance] = useState(3);
+// Controls whether the initial trailing protection is enabled
+const [useInitialTrailingProtection, setUseInitialTrailingProtection] =
+  useState(true);
   const [tp1, setTp1] = useState(10);
   const [tp1Sell, setTp1Sell] = useState(25);
   const [tp2, setTp2] = useState(20);
@@ -1000,6 +1003,9 @@ async function fetchUserSettings() {
     setStopLoss(u.stopLoss ?? stopLoss);
     setTrailingTrigger(u.trailingTrigger ?? trailingTrigger);
     setTrailingDistance(u.trailingDistance ?? trailingDistance);
+setUseInitialTrailingProtection(
+  u.useInitialTrailingProtection ?? true
+);
     setTp1(u.tp1 ?? tp1);
     setTp1Sell(u.tp1SellPercent ?? tp1Sell);
     setTp2(u.tp2 ?? tp2);
@@ -1562,6 +1568,8 @@ async function saveSettings() {
         stopLoss,
         trailingTrigger,
         trailingDistance,
+       useInitialTrailingProtection,
+
         tp1,
         tp1SellPercent: tp1Sell,
         tp2,
@@ -2680,6 +2688,9 @@ console.log(
         setTrailingTrigger={setTrailingTrigger}
         trailingDistance={trailingDistance}
         setTrailingDistance={setTrailingDistance}
+useInitialTrailingProtection={useInitialTrailingProtection}
+setUseInitialTrailingProtection={setUseInitialTrailingProtection}
+
         tp1={tp1}
         setTp1={setTp1}
         tp1Sell={tp1Sell}

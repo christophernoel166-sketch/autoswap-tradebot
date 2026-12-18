@@ -26,6 +26,7 @@ router.post("/update-settings", async (req, res) => {
       stopLoss,
       trailingTrigger,
       trailingDistance,
+    useInitialTrailingProtection,
       maxSlippagePercent,
       mevProtection,
 
@@ -55,10 +56,18 @@ router.post("/update-settings", async (req, res) => {
     if (tp2SellPercent !== undefined) updates.tp2SellPercent = Number(tp2SellPercent);
     if (tp3 !== undefined) updates.tp3 = Number(tp3);
     if (tp3SellPercent !== undefined) updates.tp3SellPercent = Number(tp3SellPercent);
-    if (stopLoss !== undefined) updates.stopLoss = Number(stopLoss);
+       if (stopLoss !== undefined) updates.stopLoss = Number(stopLoss);
     if (trailingTrigger !== undefined) updates.trailingTrigger = Number(trailingTrigger);
     if (trailingDistance !== undefined) updates.trailingDistance = Number(trailingDistance);
-    if (maxSlippagePercent !== undefined) updates.maxSlippagePercent = Number(maxSlippagePercent);
+
+    // Initial trailing protection preference
+    if (typeof useInitialTrailingProtection === "boolean") {
+      updates.useInitialTrailingProtection = useInitialTrailingProtection;
+    }
+
+    if (maxSlippagePercent !== undefined) {
+      updates.maxSlippagePercent = Number(maxSlippagePercent);
+    }
 
     // Optional: only save if field exists in schema
     if (mevProtection !== undefined) updates.mevProtection = Boolean(mevProtection);

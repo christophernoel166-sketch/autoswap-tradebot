@@ -1,8 +1,9 @@
+
 import { useState } from "react";
 
 export default function TradingSettings({
   solPerTrade,
-solPriceUsd = 0,
+  solPriceUsd = 0,
   setSolPerTrade,
   stopLoss,
   setStopLoss,
@@ -10,6 +11,8 @@ solPriceUsd = 0,
   setTrailingTrigger,
   trailingDistance,
   setTrailingDistance,
+  useInitialTrailingProtection = true,
+  setUseInitialTrailingProtection,
   tp1,
   setTp1,
   tp1Sell,
@@ -21,13 +24,13 @@ solPriceUsd = 0,
   tp3,
   setTp3,
   tp3Sell,
-  setTp3Sell,
   saveSettings,
 }) {
   const [saving, setSaving] = useState(false);
-const solTradeUsd =
-  Number(solPerTrade || 0) *
-  Number(solPriceUsd || 0);
+
+  const solTradeUsd =
+    Number(solPerTrade || 0) *
+    Number(solPriceUsd || 0);
 
   async function handleSave() {
     setSaving(true);
@@ -53,10 +56,10 @@ const solTradeUsd =
         value={solPerTrade}
         onChange={(e) => setSolPerTrade(e.target.value)}
       />
-<div className="text-xs text-green-600 dark:text-green-400 mb-3">
-  ≈ ${Number(solTradeUsd).toFixed(2)} USD
-</div>
 
+      <div className="text-xs text-green-600 dark:text-green-400 mb-3">
+        ≈ ${Number(solTradeUsd).toFixed(2)} USD
+      </div>
 
       <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">
         Stop Loss (%)
@@ -77,6 +80,26 @@ const solTradeUsd =
         value={trailingTrigger}
         onChange={(e) => setTrailingTrigger(e.target.value)}
       />
+
+      {/* Optional initial trailing protection */}
+      <div className="mb-3 p-3 rounded border dark:border-gray-600">
+        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input
+            type="checkbox"
+            checked={useInitialTrailingProtection}
+            onChange={(e) =>
+              setUseInitialTrailingProtection(e.target.checked)
+            }
+          />
+          Enable initial 5% trailing protection
+        </label>
+
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+          When enabled, the bot can activate initial protection at the
+          configured trailing trigger (normally 5%). When disabled, it
+          waits until the configured trailing distance milestone is reached.
+        </p>
+      </div>
 
       <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">
         Trailing Distance (%)
