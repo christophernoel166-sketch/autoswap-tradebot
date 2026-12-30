@@ -21,10 +21,11 @@ export default function TradingSettings({
   setTp2,
   tp2Sell,
   setTp2Sell,
-  tp3,
-  setTp3,
-  tp3Sell,
-  saveSettings,
+ tp3,
+setTp3,
+tp3Sell,
+setTp3Sell,
+saveSettings,
 }) {
   const [saving, setSaving] = useState(false);
 
