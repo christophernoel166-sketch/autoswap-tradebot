@@ -356,6 +356,14 @@ function handleManualMintScan() {
       {tab.label}
     </button>
   ))}
+
+  <button
+    type="button"
+    onClick={() => navigate("/wallet-tracking")}
+    className="px-4 py-2 rounded-xl text-sm font-medium transition bg-blue-600 text-white hover:bg-blue-700"
+  >
+    Wallet Tracking
+  </button>
 </div>
 
 <div className="flex flex-col sm:flex-row gap-3 mb-6 max-w-2xl">
